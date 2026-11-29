@@ -88,8 +88,8 @@ export function makeTill(io) {
   // A device is new only if every store is empty. "No staff and no settings" alone
   // is what a browser reclaiming half its storage looks like, and would be seeded over.
   async function isFresh() {
-    for (const s of STORES) if (s !== 'locks' && (await io.all(s)).length) return false;
-    return true;
+    for (const s of [...SYNCED, 'counters', 'done']) if ((await io.all(s)).length) return false;
+    return !(await io.get('meta', 'seeded')); // the device tag and sync cursor in meta do not count as a restaurant
   }
   async function firstRun(ownerName = 'Owner') {
     if (!(await isFresh())) return null;
@@ -115,7 +115,8 @@ export function makeTill(io) {
     return {
       me: { ...publicStaff(user), screens: screensOf(user.role), approver: isApprover(user) },
       settings: s, today, now,
-      menu: (await io.all('menu')).filter(m => !m.archived),
+      menu: (await io.all('menu')).filter(m => !m.archived)
+        .sort((a, b) => s.courses.indexOf(a.course) - s.courses.indexOf(b.course) || a.cat.localeCompare(b.cat) || a.name.localeCompare(b.name)),
       orders: orders.map(o => ({ ...o, cost: costOrder(o, s) })),
       staff: staff.filter(x => x.active).map(({ id, name, role }) => ({ id, name, role })),
       bookings: canSee(user.role, 'book') ? (await io.all('bookings')).filter(b => b.at >= now - 6 * 3600000 || b.status === 'BOOKED') : [],

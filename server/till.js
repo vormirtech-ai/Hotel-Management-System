@@ -121,7 +121,7 @@ export async function start({ port = 8080, dataDir = join(HERE, '..', 'data'), h
     try {
       if (url.pathname.startsWith('/api/')) await api(req, res, url); else await files(req, res, url);
     } catch (e) {
-      if (e.refusal) return send(res, e.status || 409, { error: e.message, needPin: e.needPin || undefined, needReason: e.needReason || undefined, orderId: e.orderId });
+      if (e.refusal) return send(res, e.status || 409, { error: e.message, needPin: e.needPin || undefined, needReason: e.needReason || undefined, orderId: e.orderId, focus: e.focus });
       log.error(e);
       if (!res.headersSent) send(res, 500, { error: 'The till hit a problem. Try again; if it repeats, restart the till.' });
     }

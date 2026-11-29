@@ -1,1 +1,48 @@
-<!doctype html><title>Saba</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saba Restaurant Suite</title>
+<meta name="description" content="Saba: billing and kitchen order tickets for fine dining.">
+<meta name="theme-color" content="#0f1f3d">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="main"><p class="page muted" id="booting">Opening Saba…</p></div>
+<div id="toasts" aria-live="polite"></div>
+
+<!-- Boot watchdog: a classic script, so it runs even when the modules cannot.
+     A spinner that never resolves is the worst failure message there is. -->
+<script>
+(function () {
+  var files = ['styles.css', 'src/core/app.js', 'src/core/dom.js', 'src/net/api.js', 'src/net/till/local.js', 'src/db/idb.js',
+               'src/shared/handlers.js', 'src/shared/order.js', 'src/views/index.js'];
+  function say(html) { var b = document.getElementById('main'); b.innerHTML = '<section class="card signin"><h1>Saba did not start</h1>' + html + '</section>'; }
+  if (location.protocol === 'file:') {
+    say('<p>This page was opened as a file. Browsers block what Saba needs from a file, so it has to be served.</p>' +
+        '<p>Double-click <b>start.bat</b> (Windows) or <b>start.command</b> (Mac), or run <code>node serve.js</code>, then open the address it shows.</p>');
+    window.__sabaStarted = true; return;
+  }
+  setTimeout(function () {
+    if (window.__sabaStarted) return;
+    Promise.all(files.map(function (f) { return fetch(f, { cache: 'no-store' }).then(function (r) { return r.ok ? null : f + ' (' + r.status + ')'; }, function () { return f + ' (unreachable)'; }); }))
+      .then(function (bad) {
+        if (window.__sabaStarted) return;
+        bad = bad.filter(Boolean);
+        if (bad.length) say('<p>These files are missing from the site:</p><ul><li>' + bad.join('</li><li>') + '</li></ul><p>Upload the whole app folder again.</p>');
+      });
+  }, 6000);
+  setTimeout(function () {
+    if (!window.__sabaStarted) say('<p>Saba is taking far too long to start. Reload the page. If it happens again, this browser may be too old — use a current Chrome, Edge, Safari or Firefox.</p>');
+  }, 25000);
+})();
+</script>
+<script type="module">
+import { boot } from './src/core/app.js';
+boot();
+</script>
+</body>
+</html>

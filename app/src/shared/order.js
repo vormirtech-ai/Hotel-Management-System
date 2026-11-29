@@ -170,7 +170,7 @@ export function apply(order, cmd, ctx) {
       if (o.status === 'VOID') refuse('This table was cancelled.');
       if (o.status === 'SETTLED') refuse('Already settled.');
       const held = o.lines.filter(l => l.state === 'HELD').length;
-      if (held) refuse(`${held} dish${held > 1 ? 'es are' : ' is'} still held. Fire or remove ${held > 1 ? 'them' : 'it'} before billing.`);
+      if (held) refuse(`${held} dish${held > 1 ? 'es are' : ' is'} still held. Fire or remove ${held > 1 ? 'them' : 'it'} before billing.`, { focus: 'held' });
       if (!o.lines.length) refuse('Nothing on this table to bill.');
       if (!o.invoice) o.invoice = ctx.invoice || refuse('No invoice number could be given.');
       o.status = 'BILLED'; o.printedAt = ctx.now; o.printCount = (o.printCount || 0) + 1;
@@ -192,7 +192,7 @@ export function apply(order, cmd, ctx) {
       if (!s.tenders.includes(cmd.tender)) refuse(`${cmd.tender || 'That'} is not a way this restaurant takes money.`);
       const paise = cmd.paise;
       if (!Number.isSafeInteger(paise) || paise <= 0) refuse('Enter the amount received.');
-      if (paise > before.due) refuse(before.due ? `Only ₹${fmt(before.due)} is left to pay.` : 'Nothing is left to pay.');
+      if (paise > before.due) refuse(before.due ? `Only ₹${fmt(before.due)} is left to pay.` : 'Nothing is left to pay.', { focus: 'due' });
       let share = null;
       if (before.shares) {
         share = cmd.share | 0;
