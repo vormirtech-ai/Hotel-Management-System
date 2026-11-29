@@ -94,6 +94,7 @@ function sharing(ctx) {
     h('div.row.wrap',
       btn('Test', async () => { const r = await cloud(read()).test(); toast(r.ok ? 'The project answers and the setup SQL has been run.' : FAILURE[r.kind] || r.message, r.ok ? 'ok' : 'error', 9000); }, 'ghost'),
       btn(conn.enabled ? 'Reconnect' : 'Connect', async () => { if (await connectFlow(ctx, read())) ctx.paint(); }, 'primary'),
+      conn.enabled ? btn('Sync now', async () => { await till.sync.once(); ctx.paint(); }, 'ghost', { 'data-action': 'sync' }) : null,
       conn.enabled ? btn('Stop sharing on this device', () => { till.disconnect(); ctx.paint(); }, 'ghost danger-text') : null),
     pair ? h('div', h('h3', 'Add another device'), h('p.muted', 'Open this link on the next device (send it on WhatsApp, or type it). It carries the connection, so keep it within the restaurant.'),
       h('div.row', h('input.mono', { value: pair, readOnly: true, onfocus: e => e.target.select() }), btn('Copy link', () => copy(pair, 'Link')))) : null,

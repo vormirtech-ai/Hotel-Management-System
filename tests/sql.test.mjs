@@ -11,7 +11,7 @@ import { suite } from './lib.mjs';
 import { SETUP_SQL } from '../app/src/shared/setup-sql.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PSQL = process.env.SABA_PSQL || 'runuser -u postgres -- psql';
+const PSQL = process.env.SABA_PSQL || 'runuser -u postgres -- psql'; // CI: SABA_PSQL=psql with PGHOST/PGUSER/PGPASSWORD set
 const DB = 'saba_test_' + process.pid;
 
 function psql(sql, db = DB) {

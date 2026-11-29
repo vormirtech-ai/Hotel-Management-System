@@ -119,6 +119,7 @@ export async function startLocalTill({ onChange, fetchImpl } = {}) {
     await raw.put('meta', { id: 'device', tag });
     ls.set(CONN_KEY, { ...conn, enabled: true, mode: 'JOINED' });
     ls.set(SESSION_KEY, null);
+    ls.set('saba.firstPin', null); // that owner was this device's own, and is gone
     await sync.once();
     onChange?.();
     return { ok: true, mode: 'JOINED' };
@@ -127,6 +128,9 @@ export async function startLocalTill({ onChange, fetchImpl } = {}) {
 
   await till.firstRun().then(r => { if (r) ls.set('saba.firstPin', r); });
   sync.start(cfg(await io.get('settings', 'main')).syncSeconds);
+  // A tablet that wakes up catches up at once rather than at the next tick.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.kick(); });
+  addEventListener('online', () => sync.kick());
 
   return { mode: 'browser', call, me, roster, claimOwner, connect, adopt, disconnect, getConn, sync, io, till,
            // Kept until the owner says it is written down: a lost first PIN on a browser till has no recovery command.

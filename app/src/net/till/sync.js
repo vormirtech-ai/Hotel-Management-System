@@ -57,13 +57,27 @@ export function merge(kind, local, incoming, me) {
     }
     case 'merge-order': {
       const mine = local.invoice && local.device === me;
-      const base = mine ? local : incoming;
-      const pays = new Map();
-      for (const p of [...(incoming.payments || []), ...(local.payments || [])]) { const cur = pays.get(p.id); if (!cur || (!cur.void && p.void)) pays.set(p.id, p); }
-      return { ...base, payments: [...pays.values()].sort((a, b) => a.at - b.at) };
+      return { ...(mine ? local : incoming), payments: unionPayments(local.payments, incoming.payments) };
     }
     default: return incoming;
   }
+}
+const unionPayments = (a = [], b = []) => {
+  const pays = new Map();
+  for (const p of [...b, ...a]) { const cur = pays.get(p.id); if (!cur || (!cur.void && p.void)) pays.set(p.id, p); }
+  return [...pays.values()].sort((x, y) => x.at - y.at);
+};
+
+// On the way UP, an accumulating record is merged with the shared copy first.
+// A plain upsert would replace it: device B pushing its clock-in would erase
+// the one device A pushed a minute earlier, and if A never came back, it would
+// be gone for good.
+export const MERGE_UP = ['attendance', 'orders'];
+export function mergeUp(kind, local, remote) {
+  if (!remote || !local) return local;
+  if (kind === 'attendance') return merge('attendance', remote, local);
+  if (kind === 'orders') return { ...local, payments: unionPayments(local.payments, remote.payments) };
+  return local;
 }
 
 // A full page whose last rows share a timestamp is cut before them: they go
@@ -87,8 +101,16 @@ export function makeSync({ io, cloudOf, getConn, me, onChange = () => {}, limit 
     const entries = await io.outbox();
     for (let i = 0; i < entries.length; i += 200) {
       const chunk = entries.slice(i, i + 200), rows = [];
+      const remote = {};
+      for (const kind of MERGE_UP) {
+        const refs = chunk.filter(e => e.store === kind && !e.deleted).map(e => String(e.ref));
+        if (!refs.length) continue;
+        const r = await c.rows(kind, refs);
+        if (!r.ok) throw Object.assign(new Error(r.message || r.kind), { kind: r.kind });
+        for (const row of r.data) if (!row.deleted) remote[`${kind}::${row.ref}`] = row.payload;
+      }
       for (const e of chunk) {
-        const rec = e.deleted ? null : await io.get(e.store, e.ref);
+        const rec = e.deleted ? null : mergeUp(e.store, await io.get(e.store, e.ref), remote[e.id]);
         rows.push({ kind: e.store, ref: String(e.ref), payload: strip(e.store, rec) || {}, deleted: !rec });
       }
       const r = await c.push(rows);

@@ -39,6 +39,7 @@ export function cloud(conn, fetchImpl = (...a) => fetch(...a)) {
       return r.ok ? { ok: true, n: Number((r.range || '').split('/')[1]) || 0 } : r;
     },
     async nextNo() { const r = await call('/rpc/saba_next_no', { method: 'POST', body: {}, timeout: 6000 }); return r.ok ? Number(r.data) : null; },
+    rows: (kind, refs) => call(`/saba_sync?select=ref,payload,deleted&kind=eq.${encodeURIComponent(kind)}&ref=in.(${refs.map(r => encodeURIComponent('"' + r + '"')).join(',')})`),
     push: rows => call('/saba_sync?on_conflict=kind,ref', { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates,return=minimal' }),
     pull: (cursor, limit) => call(`/saba_sync?select=kind,ref,payload,deleted,updated_at&order=updated_at.asc&limit=${limit}` +
                                   (cursor ? `&updated_at=gt.${encodeURIComponent(cursor)}` : '')),

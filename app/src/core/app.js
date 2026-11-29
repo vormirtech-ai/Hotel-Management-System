@@ -191,6 +191,7 @@ export async function boot() {
     return;
   }
   document.body.dataset.mode = app.till.mode;
+  window.__saba = app.till; // the same object the screens use; for support and the parity test, it grants nothing the page lacks
   app.me = await app.till.me();
   if (app.me) await refresh(); else await paint();
   window.__sabaStarted = true;
