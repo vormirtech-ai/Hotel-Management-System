@@ -150,11 +150,10 @@ export function makeSync({ io, cloudOf, getConn, me, onChange = () => {}, limit 
     return changed;
   }
 
-  async function once() {
+  async function pass() {
     const conn = getConn();
     status.queued = (await io.outbox()).length;
     if (!conn?.enabled) { status.state = 'local'; return status; }
-    if (status.running) return status;
     status.running = true;
     try {
       const c = cloudOf(conn);
@@ -174,6 +173,11 @@ export function makeSync({ io, cloudOf, getConn, me, onChange = () => {}, limit 
     }
     return status;
   }
+
+  // A pass asked for while one is running waits for it and then runs its own:
+  // returning early meant "Sync now" could silently skip work queued a moment ago.
+  let current = Promise.resolve();
+  const once = () => (current = current.catch(() => {}).then(pass));
 
   function schedule(seconds) {
     clearTimeout(timer);
