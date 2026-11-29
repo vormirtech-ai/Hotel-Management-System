@@ -1,11 +1,6 @@
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-instance/
-vendor_keys/
-dist/
+node_modules/
+data/
 *.db
 *.db-wal
 *.db-shm
-.pytest_cache/
+test-results/
