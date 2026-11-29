@@ -1,0 +1,14 @@
+{
+  "name": "saba",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Saba Restaurant Suite: billing and kitchen order tickets for fine dining",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server/till.js",
+    "static": "node serve.js",
+    "recover": "node server/recover.js",
+    "test": "node tests/all.mjs"
+  }
+}
