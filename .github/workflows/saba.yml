@@ -1,0 +1,58 @@
+# Build and test on every branch; publish the browser till to GitHub Pages
+# only from main. One Pages workflow per repository: two would race, and which
+# site a visitor gets would depend on which finished last.
+#
+# A workflow token cannot switch Pages on. Once, by hand: Settings -> Pages ->
+# Build and deployment -> Source: "GitHub Actions".
+name: Saba
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SABA_PSQL: psql
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser for the browser tests (test-only; the app has no dependencies)
+        run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node tests/all.mjs
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: app }
+      - id: deployment
+        uses: actions/deploy-pages@v4

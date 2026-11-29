@@ -1,0 +1,18 @@
+# systemd unit: the till starts at boot and restarts after a crash or a power cut.
+#   sudo cp deploy/saba-till.service /etc/systemd/system/
+#   (edit User= and the two paths below)
+#   sudo systemctl enable --now saba-till
+[Unit]
+Description=Saba restaurant till
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=saba
+WorkingDirectory=/opt/saba
+ExecStart=/usr/bin/node /opt/saba/server/till.js --port 8080 --data /opt/saba/data
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
